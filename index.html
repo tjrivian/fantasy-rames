@@ -69,6 +69,11 @@
   table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
   th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  th.sortable { cursor: pointer; user-select: none; transition: color 0.15s; }
+  th.sortable:hover { color: var(--text); }
+  th.sortable::after { content: " ⇅"; opacity: 0.35; font-size: 0.72em; }
+  th.sortable.sort-asc::after { content: " ▲"; opacity: 0.95; color: var(--accent); }
+  th.sortable.sort-desc::after { content: " ▼"; opacity: 0.95; color: var(--accent); }
   th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr:hover td { background: rgba(255,255,255,0.025); }
   .badge {
@@ -134,7 +139,7 @@
       <h1>CBS Fantasy Football Playoff &amp; Championship Predictor</h1>
       <div class="subtitle">4-Team Playoff (Weeks 16–17) &bull; Tiebreaker #1: Total Points For &bull; 50,000 Monte Carlo Simulations (Empirical Team &sigma;, avg 24.11)</div>
     </div>
-    <div class="meta">Updated: Dec 08, 2026 07:54 AM<br/>Through Week 13 (2 Weeks Remaining)</div>
+    <div class="meta">Updated: Dec 08, 2026 10:00 AM<br/>Through Week 13 (2 Weeks Remaining)</div>
   </header>
 
   <div class="kpi-grid">
@@ -224,5 +229,45 @@
     <div class="sched-grid"><div class="sched-card"><h3>Week 14</h3><ul><li><span>Spearmint Rhinos</span> <span class='vs'>vs</span> <span>Buy Rite Brawlers</span></li><li><span>Rames&#x27; Renegades</span> <span class='vs'>vs</span> <span>RU Chop</span></li><li><span>Go G-men</span> <span class='vs'>vs</span> <span>Rich Mahogony</span></li><li><span>MaGoo&#x27;s Crew</span> <span class='vs'>vs</span> <span>Prestige World Wide</span></li><li><span>Vandelay Industries</span> <span class='vs'>vs</span> <span>Tommy NOOOOO</span></li></ul></div><div class="sched-card"><h3>Week 15</h3><ul><li><span>Go G-men</span> <span class='vs'>vs</span> <span>Buy Rite Brawlers</span></li><li><span>Spearmint Rhinos</span> <span class='vs'>vs</span> <span>Rames&#x27; Renegades</span></li><li><span>Prestige World Wide</span> <span class='vs'>vs</span> <span>Rich Mahogony</span></li><li><span>Tommy NOOOOO</span> <span class='vs'>vs</span> <span>MaGoo&#x27;s Crew</span></li><li><span>RU Chop</span> <span class='vs'>vs</span> <span>Vandelay Industries</span></li></ul></div></div>
   </div>
 </div>
+<script>
+(function() {
+  function parseVal(text) {
+    const s = text.trim();
+    const rec = s.match(/^(\d+)-(\d+)(?:-(\d+))?$/);
+    if (rec) {
+      const w = parseInt(rec[1], 10), l = parseInt(rec[2], 10), t = rec[3] ? parseInt(rec[3], 10) : 0;
+      return (w + 0.5 * t) * 100 - l;
+    }
+    const cleaned = s.replace(/[%$,±]/g, "").trim();
+    if (cleaned !== "" && !isNaN(Number(cleaned))) return Number(cleaned);
+    return s.toLowerCase();
+  }
+
+  document.querySelectorAll("table").forEach((table) => {
+    const headers = table.querySelectorAll("thead th");
+    const tbody = table.querySelector("tbody");
+    if (!tbody) return;
+    headers.forEach((th, colIdx) => {
+      th.classList.add("sortable");
+      th.addEventListener("click", () => {
+        const isDesc = !th.classList.contains("sort-desc");
+        headers.forEach((h) => h.classList.remove("sort-asc", "sort-desc"));
+        th.classList.add(isDesc ? "sort-desc" : "sort-asc");
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        rows.sort((a, b) => {
+          const va = parseVal(a.children[colIdx].textContent);
+          const vb = parseVal(b.children[colIdx].textContent);
+          if (typeof va === "number" && typeof vb === "number") {
+            return isDesc ? vb - va : va - vb;
+          }
+          const cmp = String(va).localeCompare(String(vb));
+          return isDesc ? -cmp : cmp;
+        });
+        rows.forEach((r) => tbody.appendChild(r));
+      });
+    });
+  });
+})();
+</script>
 </body>
 </html>
